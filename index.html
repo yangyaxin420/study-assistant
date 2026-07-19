@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学伴 - 智能备考助手</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="header-inner">
+            <div class="logo" id="logo-home">
+                <span class="logo-icon">📚</span>
+                <h1>学伴</h1>
+                <span class="logo-tag">智能备考</span>
+            </div>
+            <nav>
+                <button class="nav-btn active" data-view="home">课程</button>
+                <button class="nav-btn" data-view="history">历史</button>
+                <button class="icon-btn" id="settings-btn" title="API 设置">⚙️</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="app">
+        <!-- ===== Home View ===== -->
+        <section id="view-home" class="view active">
+            <div class="page-header">
+                <h2>我的课程</h2>
+                <button class="btn btn-primary" id="create-course-btn">＋ 新建课程</button>
+            </div>
+            <div id="course-grid" class="course-grid"></div>
+            <div id="empty-course" class="empty-state">
+                <div class="empty-icon">📖</div>
+                <h3>还没有课程</h3>
+                <p>点击右上角「新建课程」开始吧</p>
+            </div>
+        </section>
+
+        <!-- ===== Course Detail View ===== -->
+        <section id="view-course" class="view">
+            <div class="page-header">
+                <button class="btn btn-ghost back-btn" data-view="home">← 返回</button>
+                <h2 id="course-title"></h2>
+                <button class="btn btn-primary" id="upload-doc-btn">＋ 上传资料</button>
+            </div>
+            <div id="doc-list" class="doc-list"></div>
+            <div id="empty-doc" class="empty-state">
+                <div class="empty-icon">📄</div>
+                <h3>还没有资料</h3>
+                <p>上传课程 PPT、笔记或教材文本</p>
+            </div>
+        </section>
+
+        <!-- ===== Document View ===== -->
+        <section id="view-document" class="view">
+            <div class="page-header">
+                <button class="btn btn-ghost back-btn" data-view="course">← 返回</button>
+                <div class="doc-title-group">
+                    <h2 id="doc-title"></h2>
+                    <span id="doc-meta" class="doc-meta"></span>
+                </div>
+                <div class="doc-actions">
+                    <button class="btn btn-outline" id="gen-outline-btn">📋 生成大纲</button>
+                    <button class="btn btn-outline" id="gen-exam-btn">🎯 提取重点</button>
+                    <button class="btn btn-outline" id="gen-practice-btn">✍️ 练习题</button>
+                </div>
+            </div>
+            <div class="doc-container">
+                <div class="doc-content card">
+                    <div class="card-header">
+                        <span>资料内容</span>
+                        <span id="doc-word-count" class="word-count"></span>
+                    </div>
+                    <div id="doc-text" class="doc-text"></div>
+                </div>
+                <div class="card mistake-card">
+                    <div class="card-header">
+                        <span>🔍 错题分析</span>
+                    </div>
+                    <div class="card-body" style="padding:16px 20px;">
+                        <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:12px;line-height:1.5;">
+                            把你做错的题目或不理解的知识点粘贴在这里，AI 会帮你分析错误原因并给出学习建议。
+                        </p>
+                        <textarea id="mistake-input" rows="4" placeholder="例如：第三章的简答题，问个案工作的基本原则，我写了接纳和非批判，但老师说漏了保密和知情同意……" style="width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:0.9rem;font-family:var(--font);resize:vertical;min-height:80px;outline:none;transition:border-color 0.2s;"></textarea>
+                        <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+                            <button class="btn btn-outline" id="analyze-mistakes-btn">🔍 分析错题</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="doc-results" id="doc-results"></div>
+            </div>
+        </section>
+
+        <!-- ===== History View ===== -->
+        <section id="view-history" class="view">
+            <div class="page-header">
+                <h2>历史记录</h2>
+                <button class="btn btn-ghost" id="clear-history-btn">清空</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+            <div id="empty-history" class="empty-state">
+                <div class="empty-icon">🕰️</div>
+                <h3>还没有历史记录</h3>
+                <p>生成知识大纲或考试重点后，记录会保存在这里</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===== New Course Modal ===== -->
+    <div class="modal-overlay" id="modal-course-overlay">
+        <div class="modal" id="modal-course">
+            <div class="modal-header">
+                <h3>新建课程</h3>
+                <button class="icon-btn close-modal" data-modal="modal-course">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="course-name">课程名称</label>
+                    <input type="text" id="course-name" placeholder="例如：社会工作导论" autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="course-desc">备注（可选）</label>
+                    <input type="text" id="course-desc" placeholder="教师、学期或其他备注">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost close-modal" data-modal="modal-course">取消</button>
+                <button class="btn btn-primary" id="save-course-btn">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Upload Modal ===== -->
+    <div class="modal-overlay" id="modal-upload-overlay">
+        <div class="modal modal-lg" id="modal-upload">
+            <div class="modal-header">
+                <h3>上传资料</h3>
+                <button class="icon-btn close-modal" data-modal="modal-upload">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="doc-title-input">资料标题</label>
+                    <input type="text" id="doc-title-input" placeholder="例如：第三章 个案工作" autocomplete="off">
+                </div>
+                <div class="upload-zone" id="upload-zone">
+                    <div class="upload-icon">📤</div>
+                    <p class="upload-text">点击上传或拖拽文件到这里</p>
+                    <p class="upload-hint">支持 .txt、.pdf、.md 格式</p>
+                    <input type="file" id="file-input" accept=".txt,.pdf,.md" hidden>
+                </div>
+                <div class="form-divider"><span>或者直接粘贴文本</span></div>
+                <div class="form-group">
+                    <label for="doc-text-input">粘贴资料内容</label>
+                    <textarea id="doc-text-input" rows="8" placeholder="将教材、笔记或 PPT 文字粘贴到这里……"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost close-modal" data-modal="modal-upload">取消</button>
+                <button class="btn btn-primary" id="save-doc-btn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Settings Modal ===== -->
+    <div class="modal-overlay" id="modal-settings-overlay">
+        <div class="modal" id="modal-settings">
+            <div class="modal-header">
+                <h3>API 设置</h3>
+                <button class="icon-btn close-modal" data-modal="modal-settings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="api-key-input">DeepSeek API Key</label>
+                    <div class="input-with-btn">
+                        <input type="password" id="api-key-input" placeholder="sk-..." autocomplete="off">
+                        <button class="btn btn-ghost" id="toggle-key-btn">显示</button>
+                    </div>
+                    <p class="form-hint">Key 保存在浏览器本地，不会上传到其他服务器</p>
+                </div>
+                <div class="form-group">
+                    <label for="api-model-select">模型</label>
+                    <select id="api-model-select">
+                        <option value="deepseek-chat">deepseek-chat</option>
+                        <option value="deepseek-reasoner">deepseek-reasoner</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" id="save-api-btn" style="width:100%;margin-top:8px;">保存设置</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Confirm Modal ===== -->
+    <div class="modal-overlay" id="modal-confirm-overlay">
+        <div class="modal modal-sm" id="modal-confirm">
+            <div class="modal-header">
+                <h3 id="confirm-title">确认</h3>
+                <button class="icon-btn close-modal" data-modal="modal-confirm">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-text"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-ghost close-modal" data-modal="modal-confirm">取消</button>
+                <button class="btn btn-danger" id="confirm-btn">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Toast ===== -->
+    <div id="toast-container"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
