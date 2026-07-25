@@ -3,11 +3,16 @@ const API_URL = 'https://api.deepseek.com/v1/chat/completions';
 
 const StudyAI = {
     _key: '',
-    _model: 'deepseek-chat',
+    _model: 'deepseek-v4-flash',
 
     init() {
         this._key = localStorage.getItem('ds_api_key') || '';
-        this._model = localStorage.getItem('ds_model') || 'deepseek-chat';
+        this._model = localStorage.getItem('ds_model') || 'deepseek-v4-flash';
+        // 迁移旧模型名（2026-07-24 停用）
+        if (this._model === 'deepseek-chat' || this._model === 'deepseek-reasoner') {
+            this._model = 'deepseek-v4-flash';
+            localStorage.setItem('ds_model', 'deepseek-v4-flash');
+        }
     },
 
     getKey() { return this._key; },
